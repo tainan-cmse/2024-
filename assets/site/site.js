@@ -32,7 +32,7 @@ const color=t=>/^#[0-9a-f]{3,8}$/i.test(t.顏色)?t.顏色:'#000';
 const area=t=>({'1':'七股','2':'後壁','3':'白河','4':'東山','5':'楠西','5之1':'南化','6':'左鎮','7':'龍崎'}[t.編號]||t.地區);
 const label=t=>isCity(t)?'城內步道 '+t.編號.padStart(2,'0'):'城鄉步道 '+t.編號+' '+area(t);
 const split=s=>s.split('→').map(x=>x.trim()).filter(Boolean);
-const safe=u=>/^(https:\/\/|page[\w-]+\.html$)/.test(u)?u:'';
+const safe=u=>/^(https:\/\/|page[\w-]+\.html$|maker\.html\?id=\w+$)/.test(u)?u:'';
 
 function home(trails){
   document.getElementById('city-list').innerHTML=trails.filter(isCity).map(t=>`<li><a href="trail.html?id=${key(t)}">
@@ -82,7 +82,7 @@ function trail(trails,products){
   ${list.length?`<section class="block grey" id="stops"><div class="wrap"><h2 class="sub">沿途停留點</h2><p>${city?'照號碼順序走。':'照號碼順序走，也可以只挑其中幾站。'}</p>${stops(list)}
     ${near.length?`<div class="side"><h3>${city?'還可以繼續走':'順路還能去'}</h3><ul class="near">${near.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div>`:''}</div></section>`:''}
   ${goods.length?`<section class="block" style="--c:${color(t)}"><div class="wrap"><h2 class="sub">沿路的物產</h2><p>認識種它、養它、做它的人。</p><ul class="goods">${goods.map(g=>{
-    const a=safe(g.介紹頁), b=`<img src="${IMG+esc(g.圖片)}.jpg" alt="${esc(g.名稱)}" loading="lazy"><p class="meta">${esc(g.地區)}</p><h3>${esc(g.名稱)}</h3><p>${esc(g.說明)}</p>`;
+    const a=safe(g.介紹頁), b=`${g.圖片?`<img src="${IMG+esc(g.圖片)}.jpg" alt="${esc(g.名稱)}" loading="lazy">`:''}<p class="meta">${esc(g.地區)}</p><h3>${esc(g.名稱)}</h3><p>${esc(g.說明)}</p>`;
     return `<li>${a?`<a href="${esc(a)}">${b}</a>`:b}</li>`}).join('')}</ul></div></section>`:''}
   ${hasBoard?`<section class="block"><div class="wrap"><h2 class="sub">步道大富翁</h2><p>2024 年走完步道後，大家一起玩的地圖。點圖可以放大。</p><a class="board" href="${IMG+k}-map.jpg"><img src="${IMG+k}-map.jpg" alt="${esc(t.名稱)}大富翁地圖" loading="lazy"></a></div></section>`:''}
   ${photos.length?`<section class="block grey"><div class="wrap"><h2 class="sub">2024 年的步行照片</h2><p></p><div class="photos">${photos.map(p=>`<img src="${IMG+esc(p)}.jpg" alt="${esc(t.名稱)}步行照片" loading="lazy">`).join('')}</div></div></section>`:''}
@@ -91,15 +91,33 @@ function trail(trails,products){
   if(t.遊戲==='開'&&list.length) import('./game.js').then(m=>m.start({t,squares,load,esc,art:pic(k)})).catch(()=>{});
 }
 
+/* 物產家介紹頁 maker.html?id=代號，文字在 data/makers.csv */
+function maker(trails,products,lines){
+  const id=new URLSearchParams(location.search).get('id')||'', main=document.getElementById('main');
+  const g=products.find(p=>p.介紹頁==='maker.html?id='+id), mine=lines.filter(l=>l.代號===id), t=g&&trails.find(x=>!isCity(x)&&x.編號===g.步道編號);
+  if(!g||!t||!mine.length){ main.innerHTML='<div class="wrap msg"><p>找不到這位物產家。<a href="index.html#country">回城鄉步道</a></p></div>'; return }
+  const one=k=>mine.find(l=>l.類型===k)?.文字||'', back='trail.html?id='+key(t);
+  document.title=`${g.名稱}｜大宮町縱走`;
+  document.querySelector('meta[name=description]').content=`${g.地區}，${g.名稱}：${g.說明}`;
+  const tag={內文:'p',小標:'h2',問:'h3',答:'p'};
+  main.innerHTML=`<article class="maker" style="--c:${color(t)}"><div class="wrap">
+    <p class="where">${esc(g.地區)}</p><h1>${esc(g.名稱)}</h1><p class="line">${esc(one('標題')||g.說明)}</p>
+    ${g.圖片?`<img src="${IMG+esc(g.圖片)}.jpg" alt="${esc(g.名稱)}">`:''}
+    ${mine.filter(l=>tag[l.類型]).map(l=>`<${tag[l.類型]}>${esc(l.文字)}</${tag[l.類型]}>`).join('')}
+    <dl class="facts">${['地點','聯絡','提醒'].filter(one).map(k=>`<div><dt>${k}</dt><dd>${esc(one(k))}</dd></div>`).join('')}</dl>
+    <p class="go"><a class="btn" href="${back}">回${esc(label(t))}</a></p></div></article>`;
+}
+
 (async()=>{
   try{
-    const isHome=document.getElementById('city-list');
+    const isHome=document.getElementById('city-list'), isMaker=document.body.dataset.page==='maker';
     const [trails,products]=await Promise.all([load(TRAILS),isHome?[]:load(PRODUCTS)]);
     const open=trails.filter(t=>t.狀態!=='隱藏');
     if(isHome){
       home(open);
       if(location.hash) document.querySelector(location.hash.replace(/[^#\w-]/g,''))?.scrollIntoView();
-    } else trail(open,products);
+    } else if(isMaker) maker(open,products,await load('data/makers.csv'));
+    else trail(open,products);
   }catch(e){
     (document.getElementById('city-list')||document.getElementById('main')).innerHTML='<p class="msg wrap">步道資料沒有載入成功，請重新整理頁面。也可以先看<a href="2024.html">2024 活動紀錄</a>。</p>';
   }

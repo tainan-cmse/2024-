@@ -1,5 +1,10 @@
 /* 擲骰子走步道＋集章。故事與題目在 data/stops.csv，機會命運卡在 data/cards.csv。
    集章紀錄只存在使用者自己的瀏覽器裡。 */
+/* 互動通知的收件網址。空白就不送出任何紀錄。只送步道、停留點、動作，和每次開網頁隨機產生的代號。 */
+const NOTIFY='';
+const visit='v'+Math.random().toString(36).slice(2,10).padEnd(8,'0');
+const LIVE=NOTIFY&&location.hostname==='tainan-cmse.github.io';
+const note=d=>{ if(LIVE) try{ fetch(NOTIFY,{method:'POST',mode:'no-cors',keepalive:true,body:JSON.stringify({...d,visit})}).catch(()=>{}) }catch{} };
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -23,9 +28,10 @@ export async function start({t,squares,load,esc,art}){
   let stamps={}; try{ stamps=JSON.parse(localStorage.getItem(store))||{} }catch{}
   const keep=()=>{ try{ localStorage.setItem(store,JSON.stringify(stamps)); return true }catch{ return false } };
   const count=()=>stops.filter(c=>stamps[c.name]).length;
+  const log=(act,stop='',more)=>note({trail:t.名稱,act,stop,...more});
   let at=-1, score=0, busy=false, answered=new Set(), over=false;
 
-  section.querySelector('.sub+p').textContent='擲骰子，讓吉祥物走一遍步道，也可以直接點任何一站看故事。實際走到了，就在那一站蓋章。';
+  section.querySelector('.sub+p').textContent='擲骰子，讓吉祥物走一遍步道，也可以直接點任何一站看故事。實際走到了，就在那一站蓋章。'+(LIVE?'網站會統計各站被玩了幾次，不記姓名和位置。':'');
   const n=5;
   const track=document.createElement('ol'); track.className='track play';
   track.innerHTML=cells.map((c,i)=>{
@@ -89,13 +95,13 @@ export async function start({t,squares,load,esc,art}){
       const st=b.querySelector('.stamp'), label=()=>st.textContent=stamps[c.name]?'取消蓋章':'我人在這裡，蓋章';
       label();
       st.onclick=()=>{
-        if(stamps[c.name]) delete stamps[c.name]; else stamps[c.name]=new Date().toLocaleDateString('sv');
+        if(stamps[c.name]) delete stamps[c.name]; else { stamps[c.name]=new Date().toLocaleDateString('sv'); log('蓋章',c.name); if(count()===stops.length) log('集滿') }
         const ok=keep(); paint(); label();
         if(!ok) say.textContent='這個瀏覽器不能存檔，關掉網頁後章會消失。';
       };
       const reply=b.querySelector('.reply');
       b.querySelectorAll('[data-o]').forEach(o=>o.onclick=()=>{
-        const right=o.dataset.o===s.答案, first=!answered.has(c.name); answered.add(c.name);
+        const right=o.dataset.o===s.答案, first=!answered.has(c.name); answered.add(c.name); log('答題',c.name,{right});
         b.querySelectorAll('[data-o]').forEach(x=>{ x.disabled=true; if(x.dataset.o===s.答案) x.classList.add('right') });
         if(!right) o.classList.add('wrong');
         const win=right&&first&&at>=0&&!over; if(win) score+=2;
@@ -123,7 +129,7 @@ export async function start({t,squares,load,esc,art}){
       const v=1+Math.floor(Math.random()*6);
       if(!calm()){ die.classList.add('rolling'); for(let i=0;i<7;i++){ face(1+Math.floor(Math.random()*6)); await wait(80) } die.classList.remove('rolling') }
       face(v); say.textContent=`擲出 ${v}，往前走 ${v} 格。`; await wait(calm()?0:350);
-      await walk(v); await land();
+      await walk(v); log('擲骰子',cells[at].name||cells[at].card||'終點'); await land();
     } finally { busy=false; roll.disabled=false; if(!box.open) roll.focus({preventScroll:true}) }
   };
   track.addEventListener('click',e=>{

@@ -101,6 +101,17 @@ p{margin:0}
 .goods img{width:100%;aspect-ratio:3/2;object-fit:cover}
 .goods h3{font-size:21px;margin-top:12px}
 .goods .meta{color:var(--c)}
+/* 物產家介紹頁 */
+.maker .wrap{max-width:820px;padding-block:clamp(30px,5vw,60px)}
+.maker .where{font-weight:900;font-size:20px;color:var(--c)}
+.maker h1{font-size:clamp(34px,5vw,56px);margin-top:4px}
+.maker .line{font-size:20px;font-weight:500;margin-top:10px}
+.maker img{width:100%;margin-top:26px}
+.maker h2{font-size:clamp(25px,3vw,32px);margin-top:48px;padding-top:18px;border-top:3px solid var(--black)}
+.maker h3{font-size:20px;margin-top:26px}
+.maker .wrap>p:not([class]){font-size:18px;line-height:2;margin-top:12px}
+.maker .facts{margin-top:48px}
+.maker .go{margin-top:28px}
 .next{border-top:3px solid var(--black);display:grid;grid-template-columns:1fr 1fr}
 .next a{padding:26px var(--pad);text-decoration:none;font-weight:900;font-size:20px;line-height:1.5}
 .next a:last-child{text-align:right;border-left:3px solid var(--black)}
