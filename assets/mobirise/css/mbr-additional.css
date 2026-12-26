@@ -35292,3 +35292,14 @@ a {
 .cid-v81zYQ8p6I .work__adress {
   color: #f6f6f6;
 }
+
+/* 輪播圖直接顯示，切換時不再先變黑 */
+.carousel .animate__animated {
+  animation: none !important;
+  visibility: visible !important;
+}
+/* 手機版避免內容超寬造成左右晃動 */
+section.features18, section.image1, section.image2 {
+  overflow-x: hidden;
+  overflow-x: clip;
+}
