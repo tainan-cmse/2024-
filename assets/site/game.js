@@ -1,7 +1,7 @@
 /* 擲骰子走步道＋集章。故事與題目在 data/stops.csv，機會命運卡在 data/cards.csv。
    集章紀錄只存在使用者自己的瀏覽器裡。 */
 /* 互動通知的收件網址。空白就不送出任何紀錄。只送步道、停留點、動作，和每次開網頁隨機產生的代號。 */
-const NOTIFY='';
+const NOTIFY='https://script.google.com/macros/s/AKfycbyUligic6Qu4Pi5iIGwx92E443_vLrboEeEuwun2p4ntI_uDUs8Rpc32uHfbuNmgWjAsQ/exec';
 const visit='v'+Math.random().toString(36).slice(2,10).padEnd(8,'0');
 const LIVE=NOTIFY&&location.hostname==='tainan-cmse.github.io';
 const note=d=>{ if(LIVE) try{ fetch(NOTIFY,{method:'POST',mode:'no-cors',keepalive:true,body:JSON.stringify({...d,visit})}).catch(()=>{}) }catch{} };
