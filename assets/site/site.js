@@ -62,7 +62,7 @@ function trail(trails,products){
   document.title=`${t.名稱}｜大宮町縱走`;
   document.querySelector('meta[name=description]').content=`${label(t)}：${t.一句話}`;
   const facts=[['起點',t.起點],['經過',t.地區],['道路',t.道路],['距離',t.距離],['時間',t.時間],['難易度',t.難易度],['適合',t.適合對象],[city?'領路人':'特派員',t.特派員]].filter(f=>f[1]);
-  const list=split(t.停留點), near=split(t.順遊), goods=products.filter(p=>!city&&p.步道編號===t.編號);
+  const squares=split(t.停留點), list=squares.filter(x=>x!=='機會'&&x!=='命運'), near=split(t.順遊), goods=products.filter(p=>!city&&p.步道編號===t.編號);
   const photos=t.照片.split('、').filter(Boolean);
   const map=safe(t.地圖連結), old=safe(t.舊頁);
   const hasBoard=city&&!['c08','c10'].includes(k);
@@ -79,7 +79,7 @@ function trail(trails,products){
       <div class="go">${map?`<a class="btn" href="${esc(map)}" target="_blank" rel="noopener">開啟 Google 地圖</a>`:''}
       ${old?`<a class="btn light" href="${esc(old)}">看 2024 年完整紀錄</a>`:''}</div></div>
   </div></section>
-  ${list.length?`<section class="block grey"><div class="wrap"><h2 class="sub">沿途停留點</h2><p>${city?'照號碼順序走。':'照號碼順序走，也可以只挑其中幾站。'}</p>${stops(list)}
+  ${list.length?`<section class="block grey" id="stops"><div class="wrap"><h2 class="sub">沿途停留點</h2><p>${city?'照號碼順序走。':'照號碼順序走，也可以只挑其中幾站。'}</p>${stops(list)}
     ${near.length?`<div class="side"><h3>${city?'還可以繼續走':'順路還能去'}</h3><ul class="near">${near.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div>`:''}</div></section>`:''}
   ${goods.length?`<section class="block" style="--c:${color(t)}"><div class="wrap"><h2 class="sub">沿路的物產</h2><p>認識種它、養它、做它的人。</p><ul class="goods">${goods.map(g=>{
     const a=safe(g.介紹頁), b=`<img src="${IMG+esc(g.圖片)}.jpg" alt="${esc(g.名稱)}" loading="lazy"><p class="meta">${esc(g.地區)}</p><h3>${esc(g.名稱)}</h3><p>${esc(g.說明)}</p>`;
@@ -87,6 +87,8 @@ function trail(trails,products){
   ${hasBoard?`<section class="block"><div class="wrap"><h2 class="sub">步道大富翁</h2><p>2024 年走完步道後，大家一起玩的地圖。點圖可以放大。</p><a class="board" href="${IMG+k}-map.jpg"><img src="${IMG+k}-map.jpg" alt="${esc(t.名稱)}大富翁地圖" loading="lazy"></a></div></section>`:''}
   ${photos.length?`<section class="block grey"><div class="wrap"><h2 class="sub">2024 年的步行照片</h2><p></p><div class="photos">${photos.map(p=>`<img src="${IMG+esc(p)}.jpg" alt="${esc(t.名稱)}步行照片" loading="lazy">`).join('')}</div></div></section>`:''}
   <nav class="next" aria-label="其他步道"><a href="trail.html?id=${key(prev)}"><small>上一條</small>${esc(prev.名稱)}</a><a href="trail.html?id=${key(next)}"><small>下一條</small>${esc(next.名稱)}</a></nav>`;
+  /* 「遊戲」欄填「開」的步道，停留點會變成可以擲骰子和集章的棋盤 */
+  if(t.遊戲==='開'&&list.length) import('./game.js').then(m=>m.start({t,squares,load,esc,art:pic(k)})).catch(()=>{});
 }
 
 (async()=>{
